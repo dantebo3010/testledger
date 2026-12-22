@@ -10,6 +10,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### Fixed
+
+- Tighten CI source validation: identifier patterns reject path-traversal and query-string values, base URLs must use http(s), token_env must not be empty, and run/pipeline/build limits are capped at 10,000 (#64).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
 
 ### CI
