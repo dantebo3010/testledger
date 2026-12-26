@@ -166,6 +166,92 @@ def test_cli_end_to_end(tmp_path: Path, fixtures: Path):
     assert res.exit_code == 0 and (tmp_path / "new.yml").exists()
 
 
+def test_pr_comment_without_writeoffs_has_no_empty_table(tmp_path: Path):
+    # Regression: with no write-offs, pr-comment printed the table header and nothing under it.
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": 1000.0,
+        "total_cost_usd": 200.0,
+        "portfolio_roi": "5.0x",
+        "regressions_caught": 0,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "| Test | Verdict" not in res.output
+    assert "No tests to retire, quarantine, demote or fix" in res.output
+
+
+def test_pr_comment_money_shows_cents_under_100_and_never_negative_zero(tmp_path: Path):
+    # Regression (#69, maintainer comment): a $0.24 cost printed as "$-0 on $0", next to ROI -1.0.
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": -0.24,
+        "total_cost_usd": 0.24,
+        "portfolio_roi": "-1.0x",
+        "regressions_caught": 0,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "$-0" not in res.output
+    assert "**Net:** -$0.24 on $0.24 carrying cost" in res.output
+
+
+def test_pr_comment_with_writeoffs_prints_table_header_and_rows(tmp_path: Path):
+    # Maintainer ask (#69/#73): the normal path must still print the header and rows after the `if w:` branch.
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": 1000.0,
+        "total_cost_usd": 200.0,
+        "portfolio_roi": "5.0x",
+        "regressions_caught": 2,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 120.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {"retire": 1},
+        "ai_unverified_liabilities": 0,
+    }
+    row = {
+        "test_id": "tests/test_pay.py::test_refund_flaky",
+        "suite": "unit",
+        "file": "tests/test_pay.py",
+        "owners": [],
+        "layer": "unit",
+        "executions": 40,
+        "failures": 12,
+        "flake_rate": 0.3,
+        "avg_duration_s": 0.5,
+        "regressions_caught": 0,
+        "cost_usd": 12.5,
+        "value_usd": 0.0,
+        "net_usd": -12.5,
+        "verdict": "retire",
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text(json.dumps([row]), encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "| Test | Verdict | Flake | Cost | Value |" in res.output
+    assert "| `tests/test_pay.py::test_refund_flaky` | retire | 30% | $12.50 | $0.00 |" in res.output
+    assert "No tests to retire, quarantine, demote or fix" not in res.output
+
+
 def test_memo_survives_non_utf8_console(tmp_path: Path, cfg: Config):
     """Regression: `memo` crashed with UnicodeEncodeError on '≈' when stdout was cp1252 (Windows)."""
     bundle = build_reports(_ledger(cfg), cfg)

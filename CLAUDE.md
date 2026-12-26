@@ -52,6 +52,10 @@ Pipeline: **ingest → `list[TestRun]` + churn/fix commits + AI scan → ledger 
 - A new cost or value must be a new `EntryKind`, with its rate in `config.Rates`, documented in `docs/methodology.md`.
 - Recommend, never act: the tool never deletes or edits tests.
 
+## Real-world validation
+
+`docs/validation/README.md` records a run on pallets/click and psf/requests (Dec 2026, engine `8bf5b5a`): commands, per-run results and the issues it found (#65–#69, #74, label `real-world-validation`). `examples/real_world/run_history.py` replays a project's commits as CI runs in the local folder convention; its guide is `examples/real_world/README.md`. When one of those issues is fixed, re-run the affected project and update the numbers on that page.
+
 ## CI and releases
 
 - `main` is protected: PRs need the `CI OK` check, which passes only if every other job does. The jobs are lint + mypy, the pytest matrix (Linux and Windows × 3.11–3.13, macOS × 3.13) plus the end-to-end demo, `Composite action` (runs `uses: ./` on the demo) and `Build and install the package` (sdist → wheel, `twine check --strict`, demo run from the installed wheel). New jobs go in `ci-ok`'s `needs`.
