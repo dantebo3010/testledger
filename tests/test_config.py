@@ -97,6 +97,10 @@ def test_invalid_ci_identifier(source, settings, field):
         {"gitlab": {"project": "a?x/b"}},
         {"jenkins": {"url": "https://ci.example.com", "job": "../../x"}},
         {"jenkins": {"url": "https://ci.example.com", "job": "folder//job"}},
+        {"jenkins": {"url": "https://ci.example.com", "job": "shop?x=1"}},
+        {"jenkins": {"url": "https://ci.example.com", "job": "shop#frag"}},
+        {"azure_devops": {"org_url": "https://dev.azure.com/acme", "project": "Shop?x=1"}},
+        {"azure_devops": {"org_url": "https://dev.azure.com/acme", "project": "Shop#frag"}},
     ],
 )
 def test_ci_source_identifiers_reject_path_traversal(sources):

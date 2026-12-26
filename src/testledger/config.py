@@ -112,6 +112,13 @@ def _check_http_url(value: str) -> str:
     return value
 
 
+def _check_no_query_chars(value: str) -> str:
+    """Reject '?' and '#', which would turn the rest of the value into a query string or fragment."""
+    if "?" in value or "#" in value:
+        raise ValueError("must not contain '?' or '#'")
+    return value
+
+
 def _check_path_segments(value: str) -> str:
     """Reject empty and dot segments in an identifier used in a URL path."""
     if any(segment in {"", ".", ".."} for segment in value.split("/")):
@@ -170,7 +177,7 @@ class JenkinsSource(_CISource):
     @field_validator("job")
     @classmethod
     def _job_has_no_dot_segments(cls, value: str) -> str:
-        return _check_path_segments(value)
+        return _check_path_segments(_check_no_query_chars(value))
 
 
 class AzureDevOpsSource(_CISource):
@@ -184,6 +191,11 @@ class AzureDevOpsSource(_CISource):
     @classmethod
     def _org_url_is_http(cls, value: str) -> str:
         return _check_http_url(value)
+
+    @field_validator("project")
+    @classmethod
+    def _project_has_no_query_chars(cls, value: str) -> str:
+        return _check_no_query_chars(value)
 
 
 class Sources(BaseModel):
